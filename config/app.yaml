@@ -1,0 +1,91 @@
+# Neo Key 统一配置文件
+#
+# 使用说明：
+# 1. Go 后端默认会按以下顺序查找本文件：
+#    ORION_KEY_CONFIG -> ./config/app.yaml -> ../config/app.yaml -> ../../config/app.yaml
+# 2. Docker 部署时，建议将本文件挂载到容器内 `/app/config/app.yaml`
+# 3. `web` 段用于本地开发和 Docker 中的前端静态服务配置
+
+server:
+  # Go API 监听端口
+  port: "8083"
+  # 接口统一前缀，前端和 webhook 都按这个前缀拼接 API 路径
+  context_path: "/api"
+  # 受信代理列表，用于正确识别真实客户端 IP
+  trusted_proxies:
+    - "127.0.0.1"
+    - "::1"
+    - "0:0:0:0:0:0:0:1"
+
+web:
+  # 是否启用前端 Web 服务
+  # 一键打包场景下，前端静态资源会直接嵌入 Go 二进制
+  enabled: true
+  # 前端服务监听端口（本地开发 / Docker Web 容器使用）
+  port: "3000"
+  # 前端开发服务或 Docker Web 容器访问后端 API 时使用的地址
+  backend_url: "http://127.0.0.1:8083"
+
+database:
+  # 可选：若已拥有完整 PostgreSQL DSN，可直接填写；填写后会忽略下面的 url/username/password
+  dsn: ""
+  # 兼容旧版 Java 配置格式，支持 jdbc:postgresql:// 开头
+  url: "jdbc:postgresql://192.168.1.131:5432/db"
+  username: "postgres"
+  password: "postgres"
+
+jwt:
+  # JWT 签名密钥，生产环境必须替换为随机强密钥
+  secret: "neo-key-dev-secret-key-must-be-at-least-256-bits-long-for-hs256"
+  # Token 有效期，单位毫秒；86400000 = 24 小时
+  expiration_ms: 86400000
+
+security:
+  # true = 明文密码（仅开发调试用）
+  # false = BCrypt 哈希（生产环境必须使用）
+  password_plain: true
+
+upload:
+  # 上传文件保存目录
+  path: "./uploads"
+  # 对外访问上传文件的 URL 前缀
+  url_prefix: "/api/uploads"
+  # 单次上传最大字节数，默认 10MB
+  max_size_bytes: 10485760
+
+mail:
+  # 邮件总开关，关闭后不发送发货邮件，但不影响订单流程
+  enabled: true
+  host: "mail.example.com"
+  port: 465
+  username: "noreply@example.com"
+  password: "your_password"
+  # 邮件中用于拼接站点链接的根地址
+  site_url: "https://example.com"
+
+seed:
+  # 是否在服务启动时自动写入初始化数据
+  on_boot: false
+  # 开启 on_boot 后，是否同时写入演示商品和测试卡密
+  demo_data: true
+  # 初始化管理员密码，仅在首次写入管理员时生效
+  admin_password: "123456#"
+
+turnstile:
+  # Cloudflare Turnstile 服务端密钥；留空则后端自动跳过校验
+  secret_key: ""
+  # 前端渲染 Turnstile 组件时使用的站点公钥
+  site_key: ""
+
+cors:
+  # 允许跨域访问的前端来源
+  # 本地开发默认开放两个常见端口；如需放开所有来源，可改为空数组 []
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://localhost:3001"
+
+webhook:
+  # 支付回调允许来源 IP；留空表示不校验静态 IP 白名单
+  allowed_ips: []
+  # 支付回调允许来源域名；程序会自动解析域名得到 IP 并参与白名单比对
+  allowed_hosts: []

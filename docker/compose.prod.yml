@@ -1,0 +1,55 @@
+# ===================================================================
+# Neo Key 生产环境 Docker Compose 配置
+# ===================================================================
+#
+# 说明：
+# 1. 项目自身运行参数统一写在 `config/app.yaml`
+# 2. Compose 里的 `.env` 仅保留镜像标签和第三方服务（如 BEPUSDT）的变量
+# 3. `api` / `web` 两个容器都会挂载同一份 YAML 配置
+
+services:
+  api:
+    image: ${API_IMAGE:-ghcr.io/OWNER/neo-key-api:latest}
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      TZ: Asia/Shanghai
+      ORION_KEY_CONFIG: /app/config/app.yaml
+    volumes:
+      - ../uploads:/app/uploads
+      - ../config/app.yaml:/app/config/app.yaml:ro
+    restart: unless-stopped
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/OWNER/neo-key-web:latest}
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      TZ: Asia/Shanghai
+      ORION_KEY_CONFIG: /app/config/app.yaml
+    volumes:
+      - ../config/app.yaml:/app/config/app.yaml:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # 第三方 USDT 收款服务，配置方式受上游镜像限制，仍使用环境变量
+  bepusdt:
+    image: v03413/bepusdt:latest
+    container_name: bepusdt
+    ports:
+      - "127.0.0.1:8881:8080"
+    volumes:
+      - bepusdt_data:/var/lib/bepusdt
+    environment:
+      TZ: Asia/Shanghai
+      LOG: /var/lib/bepusdt/logs
+      APP_URI: ${BEPUSDT_APP_URI:-http://localhost:8881}
+      AUTH_TOKEN: ${BEPUSDT_AUTH_TOKEN:-change-me}
+      API_TOKEN: ${BEPUSDT_API_TOKEN:-change-me}
+      TRADE_IS_NOTIFY: 1
+      EXPIRE_TIME: ${BEPUSDT_EXPIRE_TIME:-900}
+    restart: unless-stopped
+
+volumes:
+  bepusdt_data:
